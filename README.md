@@ -9,7 +9,7 @@ CiciBox 将乐鑫 **ESP32-S3-BOX-3** 改造成一台 **全本地、零云端录�
 - **直连真正有“大脑”的 AI Agent**：通过本仓库内置的独立流式网关 **`CiciBoxGateway`** 与 [LightHappier](https://github.com/aiursoftweb/lighthappier) 直连 [Happier](https://github.com/happier-dev/happier) 会话——手机、电脑与桌宠共享同一个持续在线的 AI 助手。
 - **不绑定单一智能家居平台**：桌宠语音链路本身**零 Home Assistant 依赖**。只要给你的 Happier AI Agent 配上 Home Assistant API（或其他工具/技能），就能用自然语言控全屋设备、查传感器历史与功耗；就算 Home Assistant 宕机，桌宠依然照常在线，甚至可以对着盒子让 AI 帮你远程修 Home Assistant。
 - **硬件级隐私唤醒**：自研精修的 `"Hi Cici"` 片上唤醒词模型（`microWakeWord` v2，仅 `61 KB`）7×24 运行在 ESP32-S3 芯片本地。待机时**零音频字节离开设备**，机身另带物理静音断麦键。
-- **0 显存高清中英混读 + 4 小时异常熔断回落本地 + 全链路真·流式开口**：`WyomingBridge` 默认采用微软 `Edge-TTS`（`zh-CN-XiaoyiNeural` 晓伊，`24 kHz` 商业级中英混读），一旦出现任何超时（首包 `>4s`）或断网故障，**当句立刻无缝回落并拉黑外网 4 小时**，4 小时内全部零延迟直走内置 `sherpa-onnx` `Matcha-Icefall zh-en`（纯 CPU **~0.1 秒**、0 显存、内置驼峰/缩写防吞词规整）；配合 `CiciBoxGateway` 实现 **LLM SSE 实时分句 → 边合成 → HTTP Chunked 48 kHz FLAC 边下边播**。
+- **0 显存本地兜底 + 社区接口顺手提质 + 全链路真·流式开口**：内置 `sherpa-onnx` + `Matcha-Icefall zh-en` 作为纯本地离线基座（纯 CPU **~0.1 秒**单句合成、0 显存、内置驼峰/缩写防吞词规整）；同时提供可选的 `edge-xiaoyi` 熔断增强模式——如果社区逆向的免费 Edge Read Aloud 接口（`edge-tts`）恰好可用，就顺手借它把中英混读音质拉满；一旦超时（首包 `>4s`）、断网或失效，**当句立刻拉黑外网 4 小时**并无缝回落纯本地 `Matcha-zh-en`，绝不形成硬依赖。配合 `CiciBoxGateway` 实现 **LLM SSE 实时分句 → 边合成 → HTTP Chunked 48 kHz FLAC 边下边播**。
 - **RoboEyes 风格“活眼睛”丝滑动画**：受 [FluxGarage/RoboEyes](https://github.com/FluxGarage/RoboEyes) 启发，告别静态 PNG 贴图，纯黑底（`#000000`）霓虹青（`#00F0FF`）**15 FPS 实时程序化矢量变形引擎**——涵盖 7 种情绪（待机随机眨眼与 3D 透视偷瞄、静置 60 秒斜眼皮打瞌睡、竖长椭圆倾听、一大一小好奇思考、弯月笑眼蹦跳说话、倒 V 怒眉异常、微弱息瞳静音），固件体积缩减 **62%**（仅 `1.71 MB` / `21.1%` Flash）；搭配 Teams 风格 **~180 ms 极速清脆双音唤醒提示音（前静音仅 `2.2 ms`）** 与思考提示音，以及局域网 `/api/stop` 远程秒打断与 `/api/announce` 主动播报接口。
 
 ---
@@ -21,7 +21,7 @@ flowchart LR
     BOX["ESP32-S3-BOX-3\n(ESPHome + 片上 Hi Cici 唤醒\n+ 15 FPS RoboEyes 活眼睛 + 本地提示音)"]
     GW["CiciBoxGateway\n(aioesphomeapi :6053\n+ 本地 WebRTC VAD\n+ 实时分句 & 48k FLAC 流 :10401)"]
     STT["语音转文字 (STT)\nwyoming-whisper / 自建 WhisperX"]
-    TTS["0 显存流式 TTS\nWyomingBridge\n(Edge-TTS 晓伊 -> 异常熔断4h回落本地 Matcha)"]
+    TTS["0 显存本地流式 TTS\nWyomingBridge (本地 Matcha-zh-en 基座\n+ 可选 edge-tts 顺手提质 / 异常熔断4h)"]
     LH["LightHappier (/v1)\nOpenAI 兼容 SSE 流式桥接"]
     HAPPIER["Happier AI 会话\n(大语言模型 + 任意工具调用)"]
     TOOLS["可选外部工具\n如 Home Assistant / 运维脚本等"]
