@@ -87,3 +87,14 @@
 - **根因**：`esphome/cici-box3.yaml` 中 `speaker_media_player` 的 `announcement_pipeline` 声明了 `format: FLAC`、`sample_rate: 48000`、`num_channels: 1`，固件侧只启用了对应的 **48 kHz 单声道 FLAC** 解码管线。
 - **解决**（已内置在 `backend/cicibox-gateway/gateway.py`）：
   - 使用常驻 `ffmpeg`（`-probesize 32 -analyzeduration 0 -fflags +nobuffer -compression_level 0 -frame_size 1152 -flush_packets 1 -avioflags direct -ar 48000 -ac 1 -f flac`）将 Matcha 产出的 16 kHz PCM 在 ~46ms 内实时转码为 48 kHz 单声道 FLAC，并通过 HTTP Chunked 流式推给 BOX-3，同时实现**首句到达立刻开口、长回答边想边播**。
+
+---
+
+## 坑 10：说话末尾总是吃掉最后 1–2 个字
+
+- **现象**：整段播报前半段都非常清晰流畅，但到最后总像被突然掐掉，吞掉结尾 1–2 个汉字。
+- **根因**：
+  1. `Matcha-Icefall` 输出极为紧凑，最后一个音节后仅保留 ~100ms 尾部静音；
+  2. 为消除 Wi-Fi 抖动卡顿，固件中 `box_speaker: buffer_duration` 设为 `500ms`；ESPHome `speaker_media_player` 在解码器读到流末尾（EOF）切回 `IDLE` 时，会在 I2S DMA 缓冲尾部提前停播约 `400–500ms`——刚好对应中文末尾 1–2 个字。
+- **解决**（已内置在 `backend/cicibox-gateway/gateway.py`）：
+  - 在每段完整音频流结束前自动追加 **`700ms` 数字静音尾垫**（环境变量 `STREAM_TRAILING_SILENCE_MS`，默认 `700`）。首句起播零额外延迟，且即便硬件 DMA 尾部提前截断 `500ms`，切掉的也只是纯静音，最后一个字完整响亮。
